@@ -17,7 +17,11 @@ def process_uploaded_document(file_bytes: bytes, doc_id: str, doc_label: str) ->
     3. Uses Gemini structured extraction to parse key fields without inventing values.
     """
     try:
-        image = Image.open(io.BytesIO(file_bytes)).convert("RGB")
+        image = Image.open(io.BytesIO(file_bytes))
+        if image.width * image.height > 25_000_000:
+            raise ValueError("Image dimensions exceed the 25-megapixel limit.")
+        image.load()
+        image = image.convert("RGB")
         img_array = np.array(image)
     except Exception as e:
         return {

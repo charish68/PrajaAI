@@ -73,3 +73,15 @@ if __name__ == "__main__":
         blur=True,
     )
     print("Generated 5 synthetic sample images in tests/sample_docs/")
+    create_doc_image(
+        "6_synthetic_white_ration_card.png",
+        "WHITE RATION CARD - FICTIONAL DEMO",
+        [
+            "Applicant Name: Ramesh Kumar",
+            "Ration Card Number: DEMO-AP-90812",
+            "Household Category: BPL",
+            "Card Type: White Ration Card",
+            "District: Nellore",
+            "State: Andhra Pradesh",
+        ],
+    )

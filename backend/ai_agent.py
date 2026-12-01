@@ -1,4 +1,4 @@
-import os
+﻿import os
 import re
 import json
 import time
@@ -14,7 +14,7 @@ from backend.rules_engine import list_services_summary
 ENV_PATH = Path(__file__).resolve().parent / ".env"
 load_dotenv(dotenv_path=ENV_PATH)
 
-MODEL_CANDIDATES = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
+MODEL_CANDIDATES = ["gemini-3.5-flash-lite"]
 
 
 class TriageResult(BaseModel):
@@ -91,7 +91,7 @@ def _check_approval_intent(text: str) -> bool:
 def _detect_obvious_unsupported_lang(text: str) -> bool:
     q = text.lower()
     non_supported_markers = ["bonjour", "je voudrais", "s'il vous", "hola", "quiero", "gracias", "guten tag", "danke"]
-    return any(m in q for m in non_supported_markers)
+    return any(re.search(rf"\b{re.escape(m)}\b", q) for m in non_supported_markers)
 
 
 def _local_multilingual_triage(user_query: str, approval_flag: bool) -> Dict[str, Any]:
@@ -108,20 +108,20 @@ def _local_multilingual_triage(user_query: str, approval_flag: bool) -> Dict[str
 
     # Match service
     service_id = "unsupported"
-    if any(k in ql for k in ["pension", "old age", "senior citizen"]) or any(k in q for k in ["పెన్షన్", "వృద్ధాప్య", "पेंशन", "वृद्धावस्था"]):
+    if any(k in ql for k in ["pension", "old age", "senior citizen"]) or any(k in q for k in ["à°ªà±†à°¨à±à°·à°¨à±", "à°µà±ƒà°¦à±à°§à°¾à°ªà±à°¯", "à¤ªà¥‡à¤‚à¤¶à¤¨", "à¤µà¥ƒà¤¦à¥à¤§à¤¾à¤µà¤¸à¥à¤¥à¤¾"]):
         service_id = "senior_citizen_pension"
-    elif any(k in ql for k in ["scholarship", "student", "post-matric"]) or any(k in q for k in ["ఉపకార వేతనం", "స్కాలర్‌షిప్", "छात्रवृत्ति"]):
+    elif any(k in ql for k in ["scholarship", "student", "post-matric"]) or any(k in q for k in ["à°‰à°ªà°•à°¾à°° à°µà±‡à°¤à°¨à°‚", "à°¸à±à°•à°¾à°²à°°à±â€Œà°·à°¿à°ªà±", "à¤›à¤¾à¤¤à¥à¤°à¤µà¥ƒà¤¤à¥à¤¤à¤¿"]):
         service_id = "post_matric_scholarship"
-    elif any(k in ql for k in ["income certificate", "income"]) or any(k in q for k in ["ఆదాయ", "आय प्रमाण", "आय"]):
+    elif any(k in ql for k in ["income certificate", "income"]) or any(k in q for k in ["à°†à°¦à°¾à°¯", "à¤†à¤¯ à¤ªà¥à¤°à¤®à¤¾à¤£", "à¤†à¤¯"]):
         service_id = "income_certificate"
 
     # Extract numbers
     extracted: Dict[str, Any] = {}
-    age_m = re.search(r"(?:age\s*(?:is)?|వయస్సు|उम्र)\s*[:\-]?\s*(\d{1,3})|(\d{1,3})\s*(?:years old|సంవత్సరాలు|साल)", q, re.IGNORECASE)
+    age_m = re.search(r"(?:age\s*(?:is)?|à°µà°¯à°¸à±à°¸à±|à¤‰à¤®à¥à¤°)\s*[:\-]?\s*(\d{1,3})|(\d{1,3})\s*(?:years old|à°¸à°‚à°µà°¤à±à°¸à°°à°¾à°²à±|à¤¸à¤¾à¤²)", q, re.IGNORECASE)
     if age_m:
         extracted["age"] = int(age_m.group(1) or age_m.group(2))
 
-    inc_m = re.search(r"(?:income|ఆదాయం|आय)[^\d]{0,15}(\d[\d,]{3,8})", q, re.IGNORECASE)
+    inc_m = re.search(r"(?:income|à°†à°¦à°¾à°¯à°‚|à¤†à¤¯)[^\d]{0,15}(\d[\d,]{3,8})", q, re.IGNORECASE)
     if inc_m:
         extracted["annual_family_income"] = float(inc_m.group(1).replace(",", ""))
 
@@ -129,14 +129,14 @@ def _local_multilingual_triage(user_query: str, approval_flag: bool) -> Dict[str
     if pct_m:
         extracted["previous_exam_percentage"] = float(pct_m.group(1))
 
-    if any(k in ql for k in ["permanent resident", "resident"]) or any(k in q for k in ["శాశ్వత నివాసి", "निवासी"]):
+    if any(k in ql for k in ["permanent resident", "resident"]) or any(k in q for k in ["à°¶à°¾à°¶à±à°µà°¤ à°¨à°¿à°µà°¾à°¸à°¿", "à¤¨à¤¿à¤µà¤¾à¤¸à¥€"]):
         extracted["is_resident"] = True
-    if any(k in ql for k in ["college student", "enrolled", "studying"]) or any(k in q for k in ["छात्र", "విద్యార్థి"]):
+    if any(k in ql for k in ["college student", "enrolled", "studying"]) or any(k in q for k in ["à¤›à¤¾à¤¤à¥à¤°", "à°µà°¿à°¦à±à°¯à°¾à°°à±à°¥à°¿"]):
         extracted["is_enrolled"] = True
 
     summaries = {
-        "te": "మీ అభ్యర్థన ఆధారంగా సంబంధిత ప్రభుత్వ సేవ గుర్తించబడింది మరియు మీ వివరాల నమోదు పూర్తయింది.",
-        "hi": "आपके अनुरोध के आधार पर संबंधित सरकारी सेवा की पहचान कर ली गई है और विवरण भर दिए गए हैं।",
+        "te": "à°®à±€ à°…à°­à±à°¯à°°à±à°¥à°¨ à°†à°§à°¾à°°à°‚à°—à°¾ à°¸à°‚à°¬à°‚à°§à°¿à°¤ à°ªà±à°°à°­à±à°¤à±à°µ à°¸à±‡à°µ à°—à±à°°à±à°¤à°¿à°‚à°šà°¬à°¡à°¿à°‚à°¦à°¿ à°®à°°à°¿à°¯à± à°®à±€ à°µà°¿à°µà°°à°¾à°² à°¨à°®à±‹à°¦à± à°ªà±‚à°°à±à°¤à°¯à°¿à°‚à°¦à°¿.",
+        "hi": "à¤†à¤ªà¤•à¥‡ à¤…à¤¨à¥à¤°à¥‹à¤§ à¤•à¥‡ à¤†à¤§à¤¾à¤° à¤ªà¤° à¤¸à¤‚à¤¬à¤‚à¤§à¤¿à¤¤ à¤¸à¤°à¤•à¤¾à¤°à¥€ à¤¸à¥‡à¤µà¤¾ à¤•à¥€ à¤ªà¤¹à¤šà¤¾à¤¨ à¤•à¤° à¤²à¥€ à¤—à¤ˆ à¤¹à¥ˆ à¤”à¤° à¤µà¤¿à¤µà¤°à¤£ à¤­à¤° à¤¦à¤¿à¤ à¤—à¤ à¤¹à¥ˆà¤‚à¥¤",
         "en": f"Matched service '{service_id}' from the verified catalog and extracted your stated details.",
     }
     if service_id == "unsupported":
@@ -173,7 +173,7 @@ def triage_citizen_query(user_query: str, preferred_language: Optional[str] = No
     system_prompt = (
         "You are PrajaAI's Intake & Triage Agent for an Indian Government Office Assistant.\n"
         "Supported languages: English ('en'), Telugu ('te'), Hindi ('hi').\n"
-        "CRITICAL LANGUAGE RULE: Inspect the language of the user's input text. If the user wrote in French, Spanish, Tamil, Kannada, or any language other than English, Telugu, or Hindi, you MUST set detected_language='unsupported' and explain in English that only English, Telugu, and Hindi are supported.\n"
+        "CRITICAL LANGUAGE RULE: First identify the actual language of the user's message. English must always be classified as 'en', Telugu as 'te', and Hindi as 'hi'. Only classify as 'unsupported' when the message is genuinely written in another language. Do not classify English as unsupported because of technical words, scheme names, Indian place names, or mixed English terminology.\n"
         "Supported services in catalog:\n"
         f"{json.dumps(services, indent=2)}\n\n"
         "Rules:\n"
@@ -303,23 +303,76 @@ def _local_guidance_fallback(readiness_report: Dict[str, Any], rule_ids: list[st
     status = readiness_report.get("overall_status", "PRELIMINARY_CHECK")
     missing = readiness_report.get("missing_documents", [])
     mismatches = readiness_report.get("mismatches", [])
-    lines = [
-        f"Preliminary Readiness Status: {status}",
-        f"Verified Rules Evaluated: {', '.join(rule_ids) if rule_ids else 'Catalog Rules'}",
-    ]
-    if mismatches:
-        lines.append("Action Required — Resolve Document Mismatches:")
-        for m in mismatches:
-            lines.append(f"- {m.get('document')}: {m.get('issue')} (Form: {m.get('form_value')} vs Document: {m.get('document_value')})")
-    if missing:
-        lines.append(f"Missing Supporting Documents: {', '.join(missing)}")
-    if not mismatches and not missing and status == "READY_FOR_OFFICIAL_SUBMISSION":
-        lines.append("All preliminary eligibility criteria and required documents passed verification.")
-    lines.append(
-        "Disclaimer: PrajaAI provides preliminary readiness guidance only and does not officially approve applications or issue certificates."
-    )
-    return "\n".join(lines)
+    unclear = readiness_report.get("unclear_documents", [])
+    doc_checks = readiness_report.get("document_checks", [])
 
+    extracted = [
+        doc.get("name", "Document")
+        for doc in doc_checks
+        if doc.get("status") == "OCR_EXTRACTED_NEEDS_REVIEW"
+    ]
+
+    lines = [
+        "## Preliminary Citizen Guidance",
+        "",
+        f"**Readiness Status:** `{status}`",
+        "",
+        f"**Verified Rules Evaluated:** {', '.join(rule_ids) if rule_ids else 'Catalog Rules'}",
+        "",
+    ]
+
+    if mismatches:
+        lines.extend([
+            "### Action Required - Resolve Document Mismatches",
+            "",
+        ])
+        for mismatch in mismatches:
+            lines.append(
+                f"- **{mismatch.get('document', 'Document')} ({mismatch.get('field', 'field')}):** "
+                f"{mismatch.get('issue', 'Please review this mismatch.')} "
+                f"(Form: {mismatch.get('form_value')} vs Document: {mismatch.get('document_value')})"
+            )
+        lines.append("")
+
+    if missing:
+        lines.extend([
+            "### Missing Supporting Documents",
+            "",
+        ])
+        lines.extend(f"- {document}" for document in missing)
+        lines.append("")
+
+    if extracted:
+        lines.extend([
+            "### Document Extraction Results",
+            "",
+            "OCR successfully extracted information from the following documents. This does not authenticate them or confirm their official validity:",
+            "",
+        ])
+        lines.extend(f"- {document} - Extraction completed; official verification required." for document in extracted)
+        lines.append("")
+
+    if unclear:
+        lines.extend([
+            "### Documents Requiring Human Review",
+            "",
+        ])
+        lines.extend(f"- {document}" for document in unclear)
+        lines.append("")
+
+    if not mismatches and not missing and not unclear and status == "PRELIMINARILY_COMPLETE_NEEDS_OFFICIAL_REVIEW":
+        lines.extend([
+            "All preliminary checks are complete. The application may proceed to official review. This is not official approval or submission.",
+            "",
+        ])
+
+    lines.extend([
+        "### Important Notice",
+        "",
+        "PrajaAI provides preliminary readiness guidance only. OCR extraction does not authenticate documents. It does not officially approve applications, submit applications, or issue certificates. Final verification rests with the competent government authority.",
+    ])
+
+    return "\n".join(lines)
 
 def generate_citizen_guidance(readiness_report: Dict[str, Any], language: str = "en") -> str:
     lang_map = {"en": "English", "te": "Telugu", "hi": "Hindi"}
@@ -332,13 +385,50 @@ def generate_citizen_guidance(readiness_report: Dict[str, Any], language: str = 
         return _local_guidance_fallback(readiness_report, rule_ids)
 
     prompt = (
-        f"Write a clear, helpful citizen guidance summary in {target_lang} based strictly on this verified readiness report:\n"
-        f"{json.dumps(readiness_report, indent=2)}\n\n"
-        "Strict rules:\n"
-        "1. Do NOT invent any rules, amounts, or documents not in the JSON above.\n"
-        "2. Cite the exact rule_ids (e.g., INC-R1, PEN-R2) when explaining eligibility.\n"
-        "3. Clearly list any missing documents, document mismatches, or unclear scans that need fixing.\n"
-        "4. End with a clear note that PrajaAI provides preliminary guidance only and does not officially approve applications or issue certificates."
+        f"Write a clear, helpful citizen guidance summary in {target_lang} using Markdown. "
+        f"Use only the information in this readiness report:\\n"
+        f"{json.dumps(readiness_report, indent=2)}\\n\\n"
+        "Use this structure: "
+        "## Preliminary Citizen Guidance; "
+        "### Readiness Status; "
+        "### Verified Rule Checks; "
+        "### Action Required (if applicable); "
+        "### Missing Documents (if applicable); "
+        "### Document Extraction Results (if applicable); "
+        "### Documents Requiring Human Review (if applicable); "
+        "### Important Notice. "
+        "Use bullet points for issues and actions. Separate sections with blank lines.\\n\\n"
+        "Strict rules:\\n"
+        "1. Do NOT invent rules, amounts, documents, facts, or verification results.\\n"
+        "2. Cite exact rule IDs from the report when discussing rule results.\\n"
+        "3. Clearly list every missing document, mismatch, and unclear document.\\n"
+        "4. Never conclude that the applicant is eligible, approved, or officially verified. "
+        "Passing preliminary rules does not establish official eligibility.\\n"
+        "5. Never say the application is ready for submission. "
+        "PrajaAI does not submit applications.\\n"
+        "6. Describe ready_for_official_review accurately. If it is false, explicitly say "
+        "the application is not ready for official review.\\n"
+        "7. If mismatches exist, explain that they need correction and do not describe "
+        "the application as review-ready.\\n"
+        "8. End by stating that PrajaAI provides preliminary guidance only; the competent "
+        "government authority makes the final decision and verifies documents.\n"
+        "9. List documents with status OCR_EXTRACTED_NEEDS_REVIEW under Document "
+        "Extraction Results, not Documents Requiring Human Review. Only list "
+        "documents in unclear_documents or with status UNCLEAR_NEEDS_REVIEW under "
+        "Documents Requiring Human Review. OCR extraction does not authenticate "
+        "a document or establish its official validity.\\n"
+        "10. Preserve normal spaces between every word and sentence. Never concatenate "
+        "words such as 'the applicant' into 'theapplicant'.\\n"
+        "11. Render Boolean values as readable words such as 'Yes' or 'No'; never "
+        "display raw expressions such as '==False' or '==True'.\\n"
+        "12. Use complete sentences with proper spaces after punctuation. Do not merge "
+        "separate words or sentences. Do not output programming expressions.\\n"
+        "13. Never instruct citizens to submit or send applications through PrajaAI. "
+        "PrajaAI has no application-submission capability.\\n"
+        "14. When documents are missing, say 'Upload the missing documents to PrajaAI "
+        "to complete the preliminary document-readiness check.' Do not say 'submit "
+        "documents' or imply that PrajaAI forwards documents to the government."
+
     )
 
     try:

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 import './App.css';
 
 const API_BASE = 'http://127.0.0.1:8000/api';
@@ -79,6 +80,15 @@ export default function App() {
         body: JSON.stringify({ query, preferred_language: language }),
       });
       const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.detail || `Service analysis failed (HTTP ${res.status}).`);
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
       setTriageResult(data);
       if (['en', 'te', 'hi'].includes(data.detected_language)) {
         setLanguage(data.detected_language);
@@ -87,7 +97,7 @@ export default function App() {
         await loadServiceDetails(data.matched_service_id, data.extracted_answers || {});
       }
     } catch (err) {
-      setError('Failed to analyze request. Check backend connection.');
+      setError(err.message || 'Failed to analyze request. Check backend connection.');
     } finally {
       setLoading(false);
     }
@@ -96,6 +106,11 @@ export default function App() {
   const handleDocUpload = async (docId, docLabel, file) => {
     if (!file) return;
     setUploadingDocId(docId);
+    setUploadedDocs((prev) => {
+      const next = { ...prev };
+      delete next[docId];
+      return next;
+    });
     setError('');
     try {
       const formData = new FormData();
@@ -107,15 +122,24 @@ export default function App() {
         method: 'POST',
         body: formData,
       });
+
       const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.detail || `Upload failed (HTTP ${res.status}).`);
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
       setUploadedDocs((prev) => ({ ...prev, [docId]: data }));
     } catch (err) {
-      setError(`OCR failed for ${docLabel}.`);
+      setError(err.message || `OCR failed for ${docLabel}.`);
     } finally {
       setUploadingDocId('');
     }
   };
-
   const handleGenerateReport = async () => {
     setLoading(true);
     setError('');
@@ -379,7 +403,7 @@ export default function App() {
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <h2 style={{ margin: 0 }}>Preliminary Readiness Report</h2>
-            <span className={`badge ${readinessReport.ready_for_submission ? 'badge-pass' : 'badge-warn'}`}>
+            <span className={`badge ${readinessReport.ready_for_official_review ? 'badge-pass' : 'badge-warn'}`}>
               {readinessReport.overall_status}
             </span>
           </div>
@@ -434,8 +458,13 @@ export default function App() {
             </div>
           )}
 
+          <div className="guidance-box" style={{ marginTop: 16 }}>
+            <p><strong>Ready for Official Review:</strong> {readinessReport.ready_for_official_review ? 'Yes' : 'No'}</p>
+            <p><strong>Government Submission:</strong> Not performed by PrajaAI. Use the official government process.</p>
+            <p><strong>Official Approval:</strong> Not granted.</p>
+          </div>
           <h3 style={{ marginTop: 18, fontSize: '1.05rem' }}>Citizen Guidance & Next Steps</h3>
-          <div className="guidance-box">{readinessReport.citizen_guidance}</div>
+          <div className="guidance-box"><ReactMarkdown>{readinessReport.citizen_guidance || ""}</ReactMarkdown></div>
 
           <div style={{ marginTop: 18 }}>
             <button className="btn btn-secondary" onClick={() => setStep(3)}>

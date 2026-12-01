@@ -18,6 +18,8 @@ from backend.ocr_processor import process_uploaded_document
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "audit.db"
 
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
 
 def init_db() -> None:
     conn = sqlite3.connect(DB_PATH)
@@ -123,10 +125,58 @@ async def upload_and_process_doc(
     doc_label: str = Form(...),
     file: UploadFile = File(...),
 ) -> Dict[str, Any]:
-    file_bytes = await file.read()
+    filename = file.filename or ""
+    extension = Path(filename).suffix.lower()
+
+    allowed_extensions = {".png", ".jpg", ".jpeg"}
+
+    if extension not in allowed_extensions:
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported file type. Upload PNG, JPG, or JPEG images only.",
+        )
+
+    file_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    await file.close()
+
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-    return process_uploaded_document(file_bytes, doc_id, doc_label)
+
+    if len(file_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="File is too large. Maximum upload size is 5 MB.",
+        )
+
+    is_png = file_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    is_jpeg = file_bytes.startswith(b"\xff\xd8\xff")
+
+    if extension == ".png" and not is_png:
+        raise HTTPException(
+            status_code=415,
+            detail="File content does not match the PNG extension.",
+        )
+
+    if extension in {".jpg", ".jpeg"} and not is_jpeg:
+        raise HTTPException(
+            status_code=415,
+            detail="File content does not match the JPEG extension.",
+        )
+
+    result = process_uploaded_document(file_bytes, doc_id, doc_label)
+
+    if result.get("error"):
+        if "25-megapixel limit" in result["error"]:
+            raise HTTPException(
+                status_code=413,
+                detail="Image dimensions exceed the 25-megapixel limit.",
+            )
+        raise HTTPException(
+            status_code=415,
+            detail="Invalid or unreadable image file.",
+        )
+
+    return result
 
 
 @app.post("/api/readiness-report")

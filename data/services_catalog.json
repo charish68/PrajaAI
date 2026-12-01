@@ -2,100 +2,128 @@
   "catalog_metadata": {
     "version": "1.0.0",
     "last_verified_date": "2026-12-01",
-    "jurisdiction": "India (Representative State & Central Public Service Rules)",
-    "disclaimer": "Preliminary guidance based on publicly documented service rules. Final verification and issuance rest solely with the competent government authority."
+    "jurisdiction": "Andhra Pradesh, India",
+    "disclaimer": "PrajaAI provides preliminary guidance based on publicly documented Andhra Pradesh service information. Eligibility screening is not official approval. Final verification and decisions rest with the competent government authority."
   },
   "services": [
     {
       "service_id": "income_certificate",
       "name": "Income Certificate",
       "category": "Revenue & Citizen Certificates",
-      "description": "Official certificate issued by the Revenue Department (Tehsildar / Mandal Revenue Officer) certifying the annual family income from all sources.",
-      "source_url": "https://services.india.gov.in/",
+      "description": "Application guidance for obtaining an Income Certificate through the Andhra Pradesh Revenue Department. The competent authority reviews the application and supporting documents.",
+      "source_url": "https://ap.meeseva.gov.in/",
       "accessed_date": "2026-12-01",
       "questions": [
         {
-          "field": "age",
-          "label": "Applicant Age (in years)",
-          "type": "number"
-        },
-        {
           "field": "is_resident",
-          "label": "Are you a permanent resident of the state/district where you are applying?",
+          "label": "Are you a resident of Andhra Pradesh?",
           "type": "boolean"
         },
         {
           "field": "annual_family_income",
-          "label": "Total Annual Family Income from all sources (in INR)",
+          "label": "What is your approximate annual family income (INR)?",
           "type": "number"
         }
       ],
-      "eligibility_rules": [
-        {
-          "rule_id": "INC-R1",
-          "field": "age",
-          "operator": ">=",
-          "value": 18,
-          "description": "Applicant must be at least 18 years old (or apply through a parent/legal guardian)."
-        },
-        {
-          "rule_id": "INC-R2",
-          "field": "is_resident",
-          "operator": "==",
-          "value": true,
-          "description": "Applicant must be a verified resident of the issuing state/jurisdiction."
-        },
-        {
-          "rule_id": "INC-R3",
-          "field": "annual_family_income",
-          "operator": "<=",
-          "value": 800000,
-          "description": "Declared annual family income must fall within the standard non-creamy/welfare certification ceiling (INR 8,00,000)."
-        }
-      ],
+      "eligibility_rules": [],
       "required_documents": [
         {
           "doc_id": "identity_proof",
           "name": "Government Photo Identity Proof",
           "reason": "Verifies applicant name, date of birth, and identity.",
-          "expected_ocr_fields": ["applicant_name", "dob_or_age"]
+          "expected_ocr_fields": [
+            "applicant_name",
+            "dob_or_age"
+          ]
         },
         {
           "doc_id": "address_proof",
           "name": "Proof of Residence (Utility Bill / Ration Card / Voter ID)",
           "reason": "Confirms local jurisdiction of the issuing Tehsildar/MRO office.",
-          "expected_ocr_fields": ["applicant_name", "address"]
+          "expected_ocr_fields": [
+            "applicant_name",
+            "address"
+          ]
         },
         {
           "doc_id": "income_proof",
           "name": "Salary Slip / Employer Certificate / Self-Declaration Affidavit",
           "reason": "Substantiates the declared annual family income figure.",
-          "expected_ocr_fields": ["applicant_name", "annual_income"]
+          "expected_ocr_fields": [
+            "applicant_name",
+            "annual_income"
+          ]
         }
-      ]
+      ],
+      "eligibility_mode": "guidance_only"
     },
     {
       "service_id": "senior_citizen_pension",
-      "name": "Indira Gandhi National Old Age Pension Scheme (IGNOAPS)",
+      "name": "Andhra Pradesh NTR Bharosa Old Age Pension",
       "category": "Social Welfare & Pensions",
-      "description": "Monthly financial assistance for senior citizens belonging to households below the poverty/low-income threshold.",
-      "source_url": "https://nsap.nic.in/",
+      "description": "Preliminary guidance for the Andhra Pradesh NTR Bharosa Old Age Pension. Applicants must meet the applicable age, residency, household and exclusion criteria. Final eligibility is determined by the competent government authority.",
+      "source_url": "https://sspensions.ap.gov.in/ssp/home/about",
       "accessed_date": "2026-12-01",
       "questions": [
         {
           "field": "age",
-          "label": "Applicant Age (in years)",
+          "label": "What is the applicant's age in years?",
           "type": "number"
         },
         {
-          "field": "is_resident",
-          "label": "Are you an Indian citizen residing in the applying state?",
+          "field": "is_bpl_white_ration_card_holder",
+          "label": "Does the applicant belong to a BPL household holding a white ration card?",
           "type": "boolean"
         },
         {
-          "field": "annual_family_income",
-          "label": "Total Annual Household Income (in INR)",
-          "type": "number"
+          "field": "is_local_district_resident",
+          "label": "Is the applicant a local resident of the district?",
+          "type": "boolean"
+        },
+        {
+          "field": "is_destitute",
+          "label": "Does the applicant have little or no means of subsistence and no family member or relative to depend on?",
+          "type": "boolean"
+        },
+        {
+          "field": "is_covered_by_other_pension_scheme",
+          "label": "Is the applicant already receiving another pension scheme benefit?",
+          "type": "boolean"
+        },
+        {
+          "field": "is_government_employee_or_pensioner",
+          "label": "Is the applicant a government employee or government pensioner?",
+          "type": "boolean"
+        },
+        {
+          "field": "is_income_tax_payer",
+          "label": "Is the applicant an income tax payer?",
+          "type": "boolean"
+        },
+        {
+          "field": "exceeds_landholding_limit",
+          "label": "Does the household exceed the applicable agricultural landholding limit?",
+          "type": "boolean"
+        },
+        {
+          "field": "is_outsourced_employee",
+          "label": "Is the applicant an outsourced employee?",
+          "type": "boolean"
+        },
+        {
+          "field": "is_private_salaried_employee",
+          "label": "Is the applicant a privately employed salaried employee?",
+          "type": "boolean"
+        },
+        {
+          "field": "owns_car",
+          "label": "Does the applicant's household own a car?",
+          "type": "boolean"
+        },
+        {
+          "field": "receives_freedom_fighter_pension",
+          "label": "Does the applicant receive a freedom fighter pension?",
+          "type": "boolean"
         }
       ],
       "eligibility_rules": [
@@ -104,111 +132,176 @@
           "field": "age",
           "operator": ">=",
           "value": 60,
-          "description": "Applicant must be 60 years of age or older."
+          "description": "The general old-age pension category requires the applicant to be at least 60 years old."
         },
         {
           "rule_id": "PEN-R2",
-          "field": "is_resident",
+          "field": "is_bpl_white_ration_card_holder",
           "operator": "==",
           "value": true,
-          "description": "Applicant must be a permanent resident of the applying state."
+          "description": "The applicant must belong to a BPL household holding a white ration card."
         },
         {
           "rule_id": "PEN-R3",
-          "field": "annual_family_income",
-          "operator": "<=",
-          "value": 200000,
-          "description": "Annual household income must not exceed INR 2,00,000 for low-income pension eligibility."
+          "field": "is_local_district_resident",
+          "operator": "==",
+          "value": true,
+          "description": "The applicant must be a local resident of the district."
+        },
+        {
+          "rule_id": "PEN-R4",
+          "field": "is_destitute",
+          "operator": "==",
+          "value": true,
+          "description": "The applicant must meet the scheme's destitution requirement."
+        },
+        {
+          "rule_id": "PEN-R5",
+          "field": "is_covered_by_other_pension_scheme",
+          "operator": "==",
+          "value": false,
+          "description": "The applicant must not be covered under another pension scheme."
+        },
+        {
+          "rule_id": "PEN-R6",
+          "field": "is_government_employee_or_pensioner",
+          "operator": "==",
+          "value": false,
+          "description": "Government employees and government pensioners are among the specified exclusions."
+        },
+        {
+          "rule_id": "PEN-R7",
+          "field": "is_income_tax_payer",
+          "operator": "==",
+          "value": false,
+          "description": "Income tax payers are among the specified exclusions."
+        },
+        {
+          "rule_id": "PEN-R8",
+          "field": "exceeds_landholding_limit",
+          "operator": "==",
+          "value": false,
+          "description": "The household must not exceed the applicable landholding limit, subject to scheme exceptions."
+        },
+        {
+          "rule_id": "PEN-R9",
+          "field": "is_outsourced_employee",
+          "operator": "==",
+          "value": false,
+          "description": "Outsourced employees are among the specified exclusions."
+        },
+        {
+          "rule_id": "PEN-R10",
+          "field": "is_private_salaried_employee",
+          "operator": "==",
+          "value": false,
+          "description": "Private salaried employees are among the specified exclusions."
+        },
+        {
+          "rule_id": "PEN-R11",
+          "field": "owns_car",
+          "operator": "==",
+          "value": false,
+          "description": "Car ownership is among the specified exclusions."
+        },
+        {
+          "rule_id": "PEN-R12",
+          "field": "receives_freedom_fighter_pension",
+          "operator": "==",
+          "value": false,
+          "description": "Recipients of freedom fighter pensions are among the specified exclusions."
         }
       ],
       "required_documents": [
         {
           "doc_id": "age_proof",
-          "name": "Age Proof Document (Birth Certificate / Voter ID / School Record)",
-          "reason": "Establishes that the applicant meets the minimum 60-year age requirement.",
-          "expected_ocr_fields": ["applicant_name", "dob_or_age"]
+          "name": "Age Proof Document",
+          "reason": "Supports verification of the applicant's age.",
+          "expected_ocr_fields": [
+            "applicant_name",
+            "dob_or_age"
+          ]
         },
         {
-          "doc_id": "income_certificate",
-          "name": "Valid Income Certificate or BPL Card",
-          "reason": "Verifies that annual household income is within the INR 2,00,000 limit.",
-          "expected_ocr_fields": ["applicant_name", "annual_income"]
+          "doc_id": "white_ration_card",
+          "name": "White Ration Card / BPL Household Proof",
+          "reason": "Supports verification of household eligibility.",
+          "expected_ocr_fields": [
+            "applicant_name",
+            "ration_card_number"
+          ]
         },
         {
           "doc_id": "address_proof",
-          "name": "Proof of Residence",
-          "reason": "Confirms state residency for benefit disbursement.",
-          "expected_ocr_fields": ["applicant_name", "address"]
+          "name": "Local Residence Proof",
+          "reason": "Supports verification of local district residence.",
+          "expected_ocr_fields": [
+            "applicant_name",
+            "address"
+          ]
         }
       ]
     },
     {
       "service_id": "post_matric_scholarship",
-      "name": "Post-Matric Student Scholarship",
+      "name": "Andhra Pradesh Post-Matric Scholarship (Jnanabhumi)",
       "category": "Education & Student Welfare",
-      "description": "Financial support covering tuition and maintenance allowance for students enrolled in recognized higher secondary, diploma, or degree courses.",
-      "source_url": "https://scholarships.gov.in/",
+      "description": "Guidance for students exploring Andhra Pradesh Post-Matric Scholarships through Jnanabhumi. Applicable categories, income conditions, local status, academic requirements and supporting documents depend on the specific scheme and current government guidelines. PrajaAI does not make an official eligibility decision.",
+      "source_url": "https://jnanabhumi.ap.gov.in/",
       "accessed_date": "2026-12-01",
       "questions": [
         {
           "field": "is_enrolled",
-          "label": "Are you currently enrolled in a recognized post-matric (Class 11+ / UG / PG) institution?",
+          "label": "Are you currently enrolled in a recognized post-matric institution?",
           "type": "boolean"
         },
         {
-          "field": "previous_exam_percentage",
-          "label": "Percentage scored in your last qualifying board/university exam (%)",
-          "type": "number"
+          "field": "is_ap_local_nativity",
+          "label": "Do you meet the applicable Andhra Pradesh local-status requirements?",
+          "type": "boolean"
+        },
+        {
+          "field": "belongs_to_eligible_category",
+          "label": "Do you belong to a category covered by the scholarship scheme?",
+          "type": "boolean"
         },
         {
           "field": "annual_family_income",
-          "label": "Total Annual Family Income (in INR)",
+          "label": "What is your approximate annual family income (INR)?",
           "type": "number"
         }
       ],
-      "eligibility_rules": [
-        {
-          "rule_id": "SCH-R1",
-          "field": "is_enrolled",
-          "operator": "==",
-          "value": true,
-          "description": "Student must be actively enrolled in a recognized post-matric educational institution."
-        },
-        {
-          "rule_id": "SCH-R2",
-          "field": "previous_exam_percentage",
-          "operator": ">=",
-          "value": 50,
-          "description": "Student must have secured at least 50% marks in the previous final examination."
-        },
-        {
-          "rule_id": "SCH-R3",
-          "field": "annual_family_income",
-          "operator": "<=",
-          "value": 250000,
-          "description": "Annual family income from all sources must not exceed INR 2,50,000."
-        }
-      ],
+      "eligibility_rules": [],
       "required_documents": [
         {
           "doc_id": "bonafide_certificate",
           "name": "Institution Bonafide / Enrollment Certificate",
-          "reason": "Confirms active student enrollment in a recognized post-matric course.",
-          "expected_ocr_fields": ["applicant_name", "institution_name"]
+          "reason": "May support verification of student enrollment; confirm the current scheme checklist.",
+          "expected_ocr_fields": [
+            "applicant_name",
+            "institution_name"
+          ]
         },
         {
           "doc_id": "marksheet",
           "name": "Previous Qualifying Examination Marksheet",
-          "reason": "Verifies the minimum 50% academic score requirement.",
-          "expected_ocr_fields": ["applicant_name", "exam_percentage"]
+          "reason": "May be requested for academic verification; do not assume a universal minimum percentage.",
+          "expected_ocr_fields": [
+            "applicant_name",
+            "exam_percentage"
+          ]
         },
         {
           "doc_id": "income_certificate",
           "name": "Valid Family Income Certificate",
-          "reason": "Verifies family income is at or below INR 2,50,000 per annum.",
-          "expected_ocr_fields": ["applicant_name", "annual_income"]
+          "reason": "May support category-specific income assessment; applicable limits depend on the scheme.",
+          "expected_ocr_fields": [
+            "applicant_name",
+            "annual_income"
+          ]
         }
-      ]
+      ],
+      "eligibility_mode": "guidance_only"
     }
   ]
 }
