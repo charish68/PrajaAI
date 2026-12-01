@@ -158,7 +158,7 @@ export default function App() {
       setReadinessReport(data);
       setStep(4);
     } catch (err) {
-      setError('Failed to generate readiness report.');
+      setError(err.message || 'Failed to generate readiness report.');
     } finally {
       setLoading(false);
     }
