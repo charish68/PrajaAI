@@ -1,0 +1,214 @@
+{
+  "catalog_metadata": {
+    "version": "1.0.0",
+    "last_verified_date": "2026-12-01",
+    "jurisdiction": "India (Representative State & Central Public Service Rules)",
+    "disclaimer": "Preliminary guidance based on publicly documented service rules. Final verification and issuance rest solely with the competent government authority."
+  },
+  "services": [
+    {
+      "service_id": "income_certificate",
+      "name": "Income Certificate",
+      "category": "Revenue & Citizen Certificates",
+      "description": "Official certificate issued by the Revenue Department (Tehsildar / Mandal Revenue Officer) certifying the annual family income from all sources.",
+      "source_url": "https://services.india.gov.in/",
+      "accessed_date": "2026-12-01",
+      "questions": [
+        {
+          "field": "age",
+          "label": "Applicant Age (in years)",
+          "type": "number"
+        },
+        {
+          "field": "is_resident",
+          "label": "Are you a permanent resident of the state/district where you are applying?",
+          "type": "boolean"
+        },
+        {
+          "field": "annual_family_income",
+          "label": "Total Annual Family Income from all sources (in INR)",
+          "type": "number"
+        }
+      ],
+      "eligibility_rules": [
+        {
+          "rule_id": "INC-R1",
+          "field": "age",
+          "operator": ">=",
+          "value": 18,
+          "description": "Applicant must be at least 18 years old (or apply through a parent/legal guardian)."
+        },
+        {
+          "rule_id": "INC-R2",
+          "field": "is_resident",
+          "operator": "==",
+          "value": true,
+          "description": "Applicant must be a verified resident of the issuing state/jurisdiction."
+        },
+        {
+          "rule_id": "INC-R3",
+          "field": "annual_family_income",
+          "operator": "<=",
+          "value": 800000,
+          "description": "Declared annual family income must fall within the standard non-creamy/welfare certification ceiling (INR 8,00,000)."
+        }
+      ],
+      "required_documents": [
+        {
+          "doc_id": "identity_proof",
+          "name": "Government Photo Identity Proof",
+          "reason": "Verifies applicant name, date of birth, and identity.",
+          "expected_ocr_fields": ["applicant_name", "dob_or_age"]
+        },
+        {
+          "doc_id": "address_proof",
+          "name": "Proof of Residence (Utility Bill / Ration Card / Voter ID)",
+          "reason": "Confirms local jurisdiction of the issuing Tehsildar/MRO office.",
+          "expected_ocr_fields": ["applicant_name", "address"]
+        },
+        {
+          "doc_id": "income_proof",
+          "name": "Salary Slip / Employer Certificate / Self-Declaration Affidavit",
+          "reason": "Substantiates the declared annual family income figure.",
+          "expected_ocr_fields": ["applicant_name", "annual_income"]
+        }
+      ]
+    },
+    {
+      "service_id": "senior_citizen_pension",
+      "name": "Indira Gandhi National Old Age Pension Scheme (IGNOAPS)",
+      "category": "Social Welfare & Pensions",
+      "description": "Monthly financial assistance for senior citizens belonging to households below the poverty/low-income threshold.",
+      "source_url": "https://nsap.nic.in/",
+      "accessed_date": "2026-12-01",
+      "questions": [
+        {
+          "field": "age",
+          "label": "Applicant Age (in years)",
+          "type": "number"
+        },
+        {
+          "field": "is_resident",
+          "label": "Are you an Indian citizen residing in the applying state?",
+          "type": "boolean"
+        },
+        {
+          "field": "annual_family_income",
+          "label": "Total Annual Household Income (in INR)",
+          "type": "number"
+        }
+      ],
+      "eligibility_rules": [
+        {
+          "rule_id": "PEN-R1",
+          "field": "age",
+          "operator": ">=",
+          "value": 60,
+          "description": "Applicant must be 60 years of age or older."
+        },
+        {
+          "rule_id": "PEN-R2",
+          "field": "is_resident",
+          "operator": "==",
+          "value": true,
+          "description": "Applicant must be a permanent resident of the applying state."
+        },
+        {
+          "rule_id": "PEN-R3",
+          "field": "annual_family_income",
+          "operator": "<=",
+          "value": 200000,
+          "description": "Annual household income must not exceed INR 2,00,000 for low-income pension eligibility."
+        }
+      ],
+      "required_documents": [
+        {
+          "doc_id": "age_proof",
+          "name": "Age Proof Document (Birth Certificate / Voter ID / School Record)",
+          "reason": "Establishes that the applicant meets the minimum 60-year age requirement.",
+          "expected_ocr_fields": ["applicant_name", "dob_or_age"]
+        },
+        {
+          "doc_id": "income_certificate",
+          "name": "Valid Income Certificate or BPL Card",
+          "reason": "Verifies that annual household income is within the INR 2,00,000 limit.",
+          "expected_ocr_fields": ["applicant_name", "annual_income"]
+        },
+        {
+          "doc_id": "address_proof",
+          "name": "Proof of Residence",
+          "reason": "Confirms state residency for benefit disbursement.",
+          "expected_ocr_fields": ["applicant_name", "address"]
+        }
+      ]
+    },
+    {
+      "service_id": "post_matric_scholarship",
+      "name": "Post-Matric Student Scholarship",
+      "category": "Education & Student Welfare",
+      "description": "Financial support covering tuition and maintenance allowance for students enrolled in recognized higher secondary, diploma, or degree courses.",
+      "source_url": "https://scholarships.gov.in/",
+      "accessed_date": "2026-12-01",
+      "questions": [
+        {
+          "field": "is_enrolled",
+          "label": "Are you currently enrolled in a recognized post-matric (Class 11+ / UG / PG) institution?",
+          "type": "boolean"
+        },
+        {
+          "field": "previous_exam_percentage",
+          "label": "Percentage scored in your last qualifying board/university exam (%)",
+          "type": "number"
+        },
+        {
+          "field": "annual_family_income",
+          "label": "Total Annual Family Income (in INR)",
+          "type": "number"
+        }
+      ],
+      "eligibility_rules": [
+        {
+          "rule_id": "SCH-R1",
+          "field": "is_enrolled",
+          "operator": "==",
+          "value": true,
+          "description": "Student must be actively enrolled in a recognized post-matric educational institution."
+        },
+        {
+          "rule_id": "SCH-R2",
+          "field": "previous_exam_percentage",
+          "operator": ">=",
+          "value": 50,
+          "description": "Student must have secured at least 50% marks in the previous final examination."
+        },
+        {
+          "rule_id": "SCH-R3",
+          "field": "annual_family_income",
+          "operator": "<=",
+          "value": 250000,
+          "description": "Annual family income from all sources must not exceed INR 2,50,000."
+        }
+      ],
+      "required_documents": [
+        {
+          "doc_id": "bonafide_certificate",
+          "name": "Institution Bonafide / Enrollment Certificate",
+          "reason": "Confirms active student enrollment in a recognized post-matric course.",
+          "expected_ocr_fields": ["applicant_name", "institution_name"]
+        },
+        {
+          "doc_id": "marksheet",
+          "name": "Previous Qualifying Examination Marksheet",
+          "reason": "Verifies the minimum 50% academic score requirement.",
+          "expected_ocr_fields": ["applicant_name", "exam_percentage"]
+        },
+        {
+          "doc_id": "income_certificate",
+          "name": "Valid Family Income Certificate",
+          "reason": "Verifies family income is at or below INR 2,50,000 per annum.",
+          "expected_ocr_fields": ["applicant_name", "annual_income"]
+        }
+      ]
+    }
+  ]
+}
