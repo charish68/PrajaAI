@@ -1,4 +1,4 @@
-import sqlite3
+﻿import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -54,7 +54,7 @@ def log_audit_event(service_id: str, overall_status: str, ready: bool) -> None:
 init_db()
 
 app = FastAPI(
-    title="PrajaAI — AI Government Office Assistant",
+    title="PrajaAI â€” AI Government Office Assistant",
     description="Preliminary citizen eligibility, document OCR verification, and readiness assistant.",
     version="1.0.0",
 )
@@ -182,6 +182,7 @@ async def upload_and_process_doc(
 @app.post("/api/readiness-report")
 def create_readiness_report(req: ReadinessRequest) -> Dict[str, Any]:
     report = check_application_readiness(req.service_id, req.answers, req.uploaded_docs)
+    (Path(__file__).resolve().parent.parent / "debug_language.txt").write_text(req.language, encoding="utf-8")
     guidance = generate_citizen_guidance(report, req.language)
     report["citizen_guidance"] = guidance
     log_audit_event(
@@ -190,3 +191,4 @@ def create_readiness_report(req: ReadinessRequest) -> Dict[str, Any]:
         bool(report.get("ready_for_submission", False)),
     )
     return report
+

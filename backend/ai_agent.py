@@ -299,12 +299,38 @@ def extract_fields_from_ocr(raw_ocr_text: str, doc_type: str) -> Dict[str, Any]:
         return {"extracted_fields": {}, "is_document_legible": False}
 
 
-def _local_guidance_fallback(readiness_report: Dict[str, Any], rule_ids: list[str]) -> str:
+def _local_guidance_fallback(
+    readiness_report: Dict[str, Any],
+    rule_ids: list[str],
+    language: str = "en",
+) -> str:
     status = readiness_report.get("overall_status", "PRELIMINARY_CHECK")
     missing = readiness_report.get("missing_documents", [])
     mismatches = readiness_report.get("mismatches", [])
     unclear = readiness_report.get("unclear_documents", [])
     doc_checks = readiness_report.get("document_checks", [])
+
+    status_labels = {
+        "te": {
+            "PRELIMINARILY_COMPLETE_NEEDS_OFFICIAL_REVIEW": "ప్రాథమిక తనిఖీలు పూర్తయ్యాయి — అధికారిక పరిశీలన అవసరం",
+            "MISMATCH_DETECTED_NEEDS_CORRECTION": "పత్రాల్లో తేడా గుర్తించబడింది — సరిచేయాలి",
+            "INCOMPLETE_DOCUMENTS": "అవసరమైన పత్రాలు లేవు",
+            "UNCLEAR_DOCUMENT_NEEDS_HUMAN_REVIEW": "పత్రానికి మానవ పరిశీలన అవసరం",
+            "INCOMPLETE_ELIGIBILITY_INPUTS": "అర్హత సమాచారం అసంపూర్ణంగా ఉంది",
+            "CRITERIA_NOT_MET_BASED_ON_ANSWERS": "కొన్ని అర్హత ప్రమాణాలు నెరవేరలేదు",
+            "GUIDANCE_AND_DOCUMENT_REVIEW": "మార్గదర్శకం మరియు పత్రాల పరిశీలన అవసరం",
+        },
+        "hi": {
+            "PRELIMINARILY_COMPLETE_NEEDS_OFFICIAL_REVIEW": "प्रारंभिक जाँच पूरी — आधिकारिक समीक्षा आवश्यक",
+            "MISMATCH_DETECTED_NEEDS_CORRECTION": "दस्तावेज़ों में अंतर मिला — सुधार आवश्यक",
+            "INCOMPLETE_DOCUMENTS": "आवश्यक दस्तावेज़ उपलब्ध नहीं हैं",
+            "UNCLEAR_DOCUMENT_NEEDS_HUMAN_REVIEW": "दस्तावेज़ की मानवीय समीक्षा आवश्यक",
+            "INCOMPLETE_ELIGIBILITY_INPUTS": "पात्रता की जानकारी अधूरी है",
+            "CRITERIA_NOT_MET_BASED_ON_ANSWERS": "कुछ पात्रता मानदंड पूरे नहीं हुए",
+            "GUIDANCE_AND_DOCUMENT_REVIEW": "मार्गदर्शन और दस्तावेज़ समीक्षा आवश्यक",
+        },
+    }
+    display_status = status_labels.get(language, {}).get(status, status)
 
     extracted = [
         doc.get("name", "Document")
@@ -312,66 +338,163 @@ def _local_guidance_fallback(readiness_report: Dict[str, Any], rule_ids: list[st
         if doc.get("status") == "OCR_EXTRACTED_NEEDS_REVIEW"
     ]
 
+    translations = {
+        "en": {
+            "title": "Preliminary Citizen Guidance",
+            "status": "Readiness Status",
+            "rules": "Verified Rules Evaluated",
+            "action": "Action Required - Resolve Document Mismatches",
+            "missing": "Missing Supporting Documents",
+            "extraction": "Document Extraction Results",
+            "ocr_note": "OCR extracted information from these documents. This does not authenticate them or confirm their official validity:",
+            "extracted_note": "Extraction completed; official verification required.",
+            "human": "Documents Requiring Human Review",
+            "complete": "All preliminary checks are complete. The application may proceed to official review. This is not official approval or submission.",
+            "notice": "Important Notice",
+            "disclaimer": "PrajaAI provides preliminary readiness guidance only. OCR extraction does not authenticate documents. It does not officially approve applications, submit applications, or issue certificates. Final verification rests with the competent government authority.",
+            "form": "Form",
+            "document": "Document",
+            "vs": "vs",
+            "review": "Please review this mismatch.",
+        },
+        "te": {
+            "title": "పౌరులకు ప్రాథమిక మార్గదర్శకం",
+            "status": "సిద్ధత స్థితి",
+            "rules": "పరిశీలించిన నియమాలు",
+            "action": "చర్య అవసరం - పత్రాల్లోని తేడాలను సరిచేయండి",
+            "missing": "లేని అవసరమైన పత్రాలు",
+            "extraction": "పత్రాల నుండి సమాచార సేకరణ ఫలితాలు",
+            "ocr_note": "ఈ పత్రాల నుండి OCR సమాచారం సేకరించింది. ఇది పత్రాల ప్రామాణికతను లేదా అధికారిక చెల్లుబాటును నిర్ధారించదు:",
+            "extracted_note": "సమాచార సేకరణ పూర్తయింది; అధికారిక ధృవీకరణ అవసరం.",
+            "human": "మానవ పరిశీలన అవసరమైన పత్రాలు",
+            "complete": "అన్ని ప్రాథమిక తనిఖీలు పూర్తయ్యాయి. దరఖాస్తును అధికారిక పరిశీలనకు పంపవచ్చు. ఇది అధికారిక ఆమోదం లేదా సమర్పణ కాదు.",
+            "notice": "ముఖ్యమైన గమనిక",
+            "disclaimer": "PrajaAI ప్రాథమిక సిద్ధత మార్గదర్శకత్వాన్ని మాత్రమే అందిస్తుంది. OCR ద్వారా సమాచార సేకరణ పత్రాల ప్రామాణికతను నిర్ధారించదు. ఇది దరఖాస్తులను అధికారికంగా ఆమోదించదు, సమర్పించదు లేదా ధృవపత్రాలను జారీ చేయదు. తుది ధృవీకరణ సంబంధిత ప్రభుత్వ అధికార సంస్థ పరిధిలో ఉంటుంది.",
+            "form": "ఫారమ్‌లోని విలువ",
+            "document": "పత్రంలోని విలువ",
+            "vs": "మరియు",
+            "review": "ఈ వ్యత్యాసాన్ని పరిశీలించండి.",
+        },
+        "hi": {
+            "title": "नागरिकों के लिए प्रारंभिक मार्गदर्शन",
+            "status": "तैयारी की स्थिति",
+            "rules": "जाँचे गए नियम",
+            "action": "कार्रवाई आवश्यक - दस्तावेज़ों की विसंगतियाँ ठीक करें",
+            "missing": "गुम आवश्यक दस्तावेज़",
+            "extraction": "दस्तावेज़ से जानकारी निकालने के परिणाम",
+            "ocr_note": "OCR ने इन दस्तावेज़ों से जानकारी निकाली है। इससे दस्तावेज़ों की प्रामाणिकता या आधिकारिक वैधता प्रमाणित नहीं होती:",
+            "extracted_note": "जानकारी निकालने की प्रक्रिया पूरी हुई; आधिकारिक सत्यापन आवश्यक है।",
+            "human": "मानवीय समीक्षा आवश्यक दस्तावेज़",
+            "complete": "सभी प्रारंभिक जाँच पूरी हो गई हैं। आवेदन आधिकारिक समीक्षा के लिए आगे बढ़ सकता है। यह आधिकारिक स्वीकृति या आवेदन जमा करना नहीं है।",
+            "notice": "महत्वपूर्ण सूचना",
+            "disclaimer": "PrajaAI केवल प्रारंभिक तैयारी संबंधी मार्गदर्शन प्रदान करता है। OCR द्वारा जानकारी निकालना दस्तावेज़ों को प्रमाणित नहीं करता। यह आवेदनों को आधिकारिक रूप से स्वीकृत या जमा नहीं करता और प्रमाणपत्र जारी नहीं करता। अंतिम सत्यापन सक्षम सरकारी प्राधिकरण द्वारा किया जाएगा।",
+            "form": "फ़ॉर्म का मान",
+            "document": "दस्तावेज़ का मान",
+            "vs": "बनाम",
+            "review": "कृपया इस विसंगति की जाँच करें।",
+        },
+    }
+
+    t = translations.get(language, translations["en"])
+
+    field_labels = {
+        "te": {
+            "applicant_name": "దరఖాస్తుదారుని పేరు",
+            "annual_family_income": "కుటుంబ వార్షిక ఆదాయం",
+            "age": "వయస్సు",
+        },
+        "hi": {
+            "applicant_name": "आवेदक का नाम",
+            "annual_family_income": "परिवार की वार्षिक आय",
+            "age": "आयु",
+        },
+    }
+
+    issue_labels = {
+        "te": {
+            "Applicant name on form does not match uploaded document.": "ఫారమ్‌లోని దరఖాస్తుదారుని పేరు అప్‌లోడ్ చేసిన పత్రంలోని పేరుతో సరిపోలడం లేదు.",
+            "Declared annual income conflicts with document income figure.": "ప్రకటించిన వార్షిక ఆదాయం పత్రంలోని ఆదాయ వివరాలతో సరిపోలడం లేదు.",
+            "Applicant age entered in the form does not match the age calculated from the date of birth on the document.": "ఫారమ్‌లో పేర్కొన్న వయస్సు పత్రంలోని పుట్టిన తేదీ ఆధారంగా లెక్కించిన వయస్సుతో సరిపోలడం లేదు.",
+        },
+        "hi": {
+            "Applicant name on form does not match uploaded document.": "फ़ॉर्म में दिया गया आवेदक का नाम अपलोड किए गए दस्तावेज़ के नाम से मेल नहीं खाता।",
+            "Declared annual income conflicts with document income figure.": "घोषित वार्षिक आय दस्तावेज़ में दी गई आय से मेल नहीं खाती।",
+            "Applicant age entered in the form does not match the age calculated from the date of birth on the document.": "फ़ॉर्म में दी गई आयु दस्तावेज़ की जन्मतिथि से गणना की गई आयु से मेल नहीं खाती।",
+        },
+    }
+
+    document_labels = {
+        "te": {
+            "Government Photo Identity Proof": "ప్రభుత్వ ఫోటో గుర్తింపు పత్రం",
+            "Proof of Residence (Utility Bill / Ration Card / Voter ID)": "నివాస రుజువు (విద్యుత్ బిల్లు / రేషన్ కార్డు / ఓటరు ID)",
+            "Local Residence Proof": "స్థానిక నివాస రుజువు",
+            "Salary Slip / Employer Certificate / Self-Declaration Affidavit": "జీతపు స్లిప్ / యజమాని ధృవీకరణ / స్వీయ ప్రకటన అఫిడవిట్",
+            "Age Proof Document": "వయస్సు ధృవీకరణ పత్రం",
+            "White Ration Card / BPL Household Proof": "తెల్ల రేషన్ కార్డు / BPL కుటుంబ రుజువు",
+            "Institution Bonafide / Enrollment Certificate": "విద్యాసంస్థ బోనఫైడ్ / ప్రవేశ ధృవీకరణ పత్రం",
+            "Previous Qualifying Examination Marksheet": "గత అర్హత పరీక్ష మార్కుల జాబితా",
+            "Valid Family Income Certificate": "చెల్లుబాటు అయ్యే కుటుంబ ఆదాయ ధృవీకరణ పత్రం",
+        },
+        "hi": {
+            "Government Photo Identity Proof": "सरकारी फोटो पहचान प्रमाण",
+            "Proof of Residence (Utility Bill / Ration Card / Voter ID)": "निवास प्रमाण (बिजली बिल / राशन कार्ड / मतदाता पहचान-पत्र)",
+            "Local Residence Proof": "स्थानीय निवास प्रमाण",
+            "Salary Slip / Employer Certificate / Self-Declaration Affidavit": "वेतन पर्ची / नियोक्ता प्रमाणपत्र / स्व-घोषणा शपथपत्र",
+            "Age Proof Document": "आयु प्रमाण दस्तावेज़",
+            "White Ration Card / BPL Household Proof": "सफेद राशन कार्ड / BPL परिवार प्रमाण",
+            "Institution Bonafide / Enrollment Certificate": "संस्थान का बोनाफाइड / नामांकन प्रमाणपत्र",
+            "Previous Qualifying Examination Marksheet": "पिछली अर्हक परीक्षा की अंकतालिका",
+            "Valid Family Income Certificate": "वैध पारिवारिक आय प्रमाणपत्र",
+        },
+    }
+
+    def localize_document(name):
+        return document_labels.get(language, {}).get(name, name)
+
     lines = [
-        "## Preliminary Citizen Guidance",
+        f"## {t['title']}",
         "",
-        f"**Readiness Status:** `{status}`",
+        f"**{t['status']}:** {display_status}",
         "",
-        f"**Verified Rules Evaluated:** {', '.join(rule_ids) if rule_ids else 'Catalog Rules'}",
+        f"**{t['rules']}:** {', '.join(rule_ids) if rule_ids else 'Catalog Rules'}",
         "",
     ]
 
     if mismatches:
-        lines.extend([
-            "### Action Required - Resolve Document Mismatches",
-            "",
-        ])
+        lines.extend([f"### {t['action']}", ""])
         for mismatch in mismatches:
+            document = localize_document(mismatch.get("document", "Document"))
+            raw_field = mismatch.get("field", "field")
+            field = field_labels.get(language, {}).get(raw_field, raw_field)
+            raw_issue = mismatch.get("issue", t["review"])
+            issue = issue_labels.get(language, {}).get(raw_issue, raw_issue)
+            form_value = mismatch.get("form_value")
+            document_value = mismatch.get("document_value")
             lines.append(
-                f"- **{mismatch.get('document', 'Document')} ({mismatch.get('field', 'field')}):** "
-                f"{mismatch.get('issue', 'Please review this mismatch.')} "
-                f"(Form: {mismatch.get('form_value')} vs Document: {mismatch.get('document_value')})"
+                f"- **{document} ({field}):** {issue} "
+                f"({t['form']}: {form_value} {t['vs']} {t['document']}: {document_value})"
             )
         lines.append("")
 
     if missing:
-        lines.extend([
-            "### Missing Supporting Documents",
-            "",
-        ])
-        lines.extend(f"- {document}" for document in missing)
+        lines.extend([f"### {t['missing']}", ""])
+        lines.extend(f"- {localize_document(document)}" for document in missing)
         lines.append("")
 
     if extracted:
-        lines.extend([
-            "### Document Extraction Results",
-            "",
-            "OCR successfully extracted information from the following documents. This does not authenticate them or confirm their official validity:",
-            "",
-        ])
-        lines.extend(f"- {document} - Extraction completed; official verification required." for document in extracted)
+        lines.extend([f"### {t['extraction']}", "", t["ocr_note"], ""])
+        lines.extend(f"- {localize_document(document)} - {t['extracted_note']}" for document in extracted)
         lines.append("")
 
     if unclear:
-        lines.extend([
-            "### Documents Requiring Human Review",
-            "",
-        ])
-        lines.extend(f"- {document}" for document in unclear)
+        lines.extend([f"### {t['human']}", ""])
+        lines.extend(f"- {localize_document(document)}" for document in unclear)
         lines.append("")
 
     if not mismatches and not missing and not unclear and status == "PRELIMINARILY_COMPLETE_NEEDS_OFFICIAL_REVIEW":
-        lines.extend([
-            "All preliminary checks are complete. The application may proceed to official review. This is not official approval or submission.",
-            "",
-        ])
+        lines.extend([t["complete"], ""])
 
-    lines.extend([
-        "### Important Notice",
-        "",
-        "PrajaAI provides preliminary readiness guidance only. OCR extraction does not authenticate documents. It does not officially approve applications, submit applications, or issue certificates. Final verification rests with the competent government authority.",
-    ])
-
+    lines.extend([f"### {t['notice']}", "", t["disclaimer"]])
     return "\n".join(lines)
 
 def generate_citizen_guidance(readiness_report: Dict[str, Any], language: str = "en") -> str:
@@ -379,10 +502,12 @@ def generate_citizen_guidance(readiness_report: Dict[str, Any], language: str = 
     target_lang = lang_map.get(language, "English")
     rules = readiness_report.get("rule_results") or readiness_report.get("eligibility", {}).get("rule_results", [])
     rule_ids = [r["rule_id"] for r in rules if "rule_id" in r]
+    if language in ("te", "hi"):
+        return _local_guidance_fallback(readiness_report, rule_ids, language)
     client = _get_client()
 
     if not client:
-        return _local_guidance_fallback(readiness_report, rule_ids)
+        return _local_guidance_fallback(readiness_report, rule_ids, language)
 
     prompt = (
         f"Write a clear, helpful citizen guidance summary in {target_lang} using Markdown. "
@@ -442,4 +567,4 @@ def generate_citizen_guidance(readiness_report: Dict[str, Any], language: str = 
             text += f"\n\nVerified Rules Checked: {', '.join(rule_ids)}."
         return text
     except Exception:
-        return _local_guidance_fallback(readiness_report, rule_ids)
+        return _local_guidance_fallback(readiness_report, rule_ids, language)
